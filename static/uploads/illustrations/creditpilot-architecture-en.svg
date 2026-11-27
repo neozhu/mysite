@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="creditpilot-architecture-title creditpilot-architecture-desc" id="creditpilot-architecture-root">
+        <title id="creditpilot-architecture-title">How CreditPilot checks a company</title>
+        <desc id="creditpilot-architecture-desc">The side panel starts a check, the browser service worker manages lookups on China Customs or Credit China and saves results locally, and the side panel displays the results and exports a CSV.</desc>
+        <defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #creditpilot-architecture-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#creditpilot-architecture-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="creditpilot-architecture-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 Z" fill="#475569"/>
+          </marker>
+          <marker id="creditpilot-architecture-portal-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+            <path d="M 0 0 L 8 4 L 0 8 Z" fill="#315994"/>
+          </marker>
+        </defs>
+
+        <rect width="960" height="600" fill="#f8fafc"/>
+        <g font-family="'Segoe UI', system-ui, sans-serif">
+          <text x="40" y="72" fill="#0f172a" font-size="32" font-weight="650">How CreditPilot checks a company</text>
+          <text x="40" y="100" fill="#475569" font-size="16">One saved company list for repeat checks on both public portals</text>
+
+          <rect x="40" y="132" width="616" height="316" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+          <rect x="680" y="132" width="240" height="316" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="4 4"/>
+          <g fill="#475569" font-size="12" font-weight="650" letter-spacing="1">
+            <text x="64" y="160">BROWSER EXTENSION</text>
+            <text x="704" y="160">PUBLIC PORTAL TABS</text>
+          </g>
+
+          <g fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#creditpilot-architecture-arrow)">
+            <line x1="280" y1="212" x2="372" y2="212"/>
+            <line x1="500" y1="268" x2="500" y2="340"/>
+            <line x1="172" y1="268" x2="172" y2="340"/>
+            <path d="M 372 372 H 332 Q 324 372 324 364 V 248 Q 324 240 316 240 H 280" stroke-dasharray="5 4"/>
+          </g>
+          <g fill="none" stroke="#315994" stroke-width="1.5" marker-start="url(#creditpilot-architecture-portal-arrow)" marker-end="url(#creditpilot-architecture-portal-arrow)">
+            <line x1="632" y1="212" x2="704" y2="212"/>
+            <path d="M 632 240 H 660 Q 668 240 668 248 V 360 Q 668 368 676 368 H 704"/>
+          </g>
+
+          <g fill="#f1f5f9">
+            <rect x="292" y="190" width="68" height="14" rx="2"/>
+            <rect x="508" y="296" width="92" height="14" rx="2"/>
+            <rect x="88" y="296" width="76" height="14" rx="2"/>
+            <rect x="220" y="296" width="96" height="14" rx="2"/>
+          </g>
+          <g fill="#475569" font-family="Consolas, ui-monospace, monospace" font-size="11" letter-spacing="0.35">
+            <text x="326" y="201" text-anchor="middle">RUN CHECK</text>
+            <text x="554" y="307" text-anchor="middle">SAVE RESULTS</text>
+            <text x="126" y="307" text-anchor="middle">EXPORT CSV</text>
+            <text x="268" y="307" text-anchor="middle">READ SNAPSHOT</text>
+          </g>
+
+          <g fill="#fff" stroke="#94a3b8">
+            <rect x="64" y="184" width="216" height="84" rx="6"/>
+            <rect x="372" y="340" width="260" height="84" rx="6" stroke-dasharray="4 3"/>
+            <rect x="704" y="184" width="192" height="84" rx="6"/>
+            <rect x="704" y="340" width="192" height="84" rx="6"/>
+          </g>
+          <rect x="372" y="184" width="260" height="84" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+          <path d="M 70 340 H 246 L 280 374 V 418 Q 280 424 274 424 H 70 Q 64 424 64 418 V 346 Q 64 340 70 340 Z" fill="#fff" stroke="#94a3b8"/>
+          <path d="M 246 340 V 374 H 280" fill="#e2e8f0" stroke="#94a3b8"/>
+
+          <g fill="#0f172a" font-size="18" font-weight="650">
+            <text x="80" y="214">Side panel</text>
+            <text x="388" y="214">Service worker</text>
+            <text x="388" y="375">Local extension storage</text>
+            <text x="80" y="375">CSV download</text>
+            <text x="720" y="214">China Customs</text>
+            <text x="720" y="370">Credit China</text>
+          </g>
+          <g fill="#475569" font-size="13">
+            <text x="80" y="236">Saved company list</text>
+            <text x="80" y="253">AEO and risk results</text>
+            <text x="388" y="236">Queues single or batch checks</text>
+            <text x="388" y="253">Manages tabs and results</text>
+            <text x="388" y="399">Companies, runs, and results</text>
+            <text x="80" y="399">Seven-column results file</text>
+            <text x="720" y="236">Content script</text>
+            <text x="720" y="253">AEO and risk records</text>
+            <text x="720" y="392">Content script</text>
+            <text x="720" y="409">Two public risk counts</text>
+          </g>
+
+          <line x1="40" y1="488" x2="920" y2="488" stroke="#cbd5e1"/>
+          <g fill="#0f172a" font-size="16" font-weight="650">
+            <text x="40" y="522">During a lookup</text>
+            <text x="520" y="522">After a lookup</text>
+          </g>
+          <g fill="#475569" font-size="14">
+            <text x="40" y="549">Complete the CAPTCHA on the official site if prompted.</text>
+            <text x="520" y="549">Review the AEO category in the side panel.</text>
+            <text x="520" y="569">Record it separately from the CSV.</text>
+          </g>
+        </g>
+      </svg>

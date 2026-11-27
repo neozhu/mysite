@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="creditpilot-architecture-title creditpilot-architecture-desc" id="creditpilot-architecture-root">
+        <title id="creditpilot-architecture-title">CreditPilot 如何核查一家企业</title>
+        <desc id="creditpilot-architecture-desc">侧边栏发起核查，浏览器后台 Service Worker 在中国海关公示平台或信用中国页面上执行查询并将结果保存到本地，侧边栏展示结果并可导出 CSV。</desc>
+        <defs>
+          <marker id="creditpilot-architecture-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path d="M 0 0 L 8 4 L 0 8 Z" fill="#475569"/>
+          </marker>
+          <marker id="creditpilot-architecture-portal-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse">
+            <path d="M 0 0 L 8 4 L 0 8 Z" fill="#315994"/>
+          </marker>
+        </defs>
+
+        <rect width="960" height="600" fill="#f8fafc"/>
+        <g font-family="'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Segoe UI', system-ui, sans-serif">
+          <text x="40" y="72" fill="#0f172a" font-size="32" font-weight="650">CreditPilot 企业信用核查流程</text>
+          <text x="40" y="100" fill="#475569" font-size="16">维护一份企业名单，跨两大官方公示平台自动化重复核验</text>
+
+          <rect x="40" y="132" width="616" height="316" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+          <rect x="680" y="132" width="240" height="316" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="4 4"/>
+          <g fill="#475569" font-size="13" font-weight="650" letter-spacing="1">
+            <text x="64" y="160">浏览器扩展</text>
+            <text x="704" y="160">官方公示平台标签页</text>
+          </g>
+
+          <g fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#creditpilot-architecture-arrow)">
+            <line x1="280" y1="212" x2="372" y2="212"/>
+            <line x1="500" y1="268" x2="500" y2="340"/>
+            <line x1="172" y1="268" x2="172" y2="340"/>
+            <path d="M 372 372 H 332 Q 324 372 324 364 V 248 Q 324 240 316 240 H 280" stroke-dasharray="5 4"/>
+          </g>
+          <g fill="none" stroke="#315994" stroke-width="1.5" marker-start="url(#creditpilot-architecture-portal-arrow)" marker-end="url(#creditpilot-architecture-portal-arrow)">
+            <line x1="632" y1="212" x2="704" y2="212"/>
+            <path d="M 632 240 H 660 Q 668 240 668 248 V 360 Q 668 368 676 368 H 704"/>
+          </g>
+
+          <g fill="#f1f5f9">
+            <rect x="292" y="190" width="68" height="14" rx="2"/>
+            <rect x="508" y="296" width="92" height="14" rx="2"/>
+            <rect x="88" y="296" width="76" height="14" rx="2"/>
+            <rect x="220" y="296" width="96" height="14" rx="2"/>
+          </g>
+          <g fill="#475569" font-size="12" letter-spacing="0.35">
+            <text x="326" y="201" text-anchor="middle">发起核查</text>
+            <text x="554" y="307" text-anchor="middle">保存结果</text>
+            <text x="126" y="307" text-anchor="middle">导出 CSV</text>
+            <text x="268" y="307" text-anchor="middle">读取快照</text>
+          </g>
+
+          <g fill="#fff" stroke="#94a3b8">
+            <rect x="64" y="184" width="216" height="84" rx="6"/>
+            <rect x="372" y="340" width="260" height="84" rx="6" stroke-dasharray="4 3"/>
+            <rect x="704" y="184" width="192" height="84" rx="6"/>
+            <rect x="704" y="340" width="192" height="84" rx="6"/>
+          </g>
+          <rect x="372" y="184" width="260" height="84" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+          <path d="M 70 340 H 246 L 280 374 V 418 Q 280 424 274 424 H 70 Q 64 424 64 418 V 346 Q 64 340 70 340 Z" fill="#fff" stroke="#94a3b8"/>
+          <path d="M 246 340 V 374 H 280" fill="#e2e8f0" stroke="#94a3b8"/>
+
+          <g fill="#0f172a" font-size="18" font-weight="650">
+            <text x="80" y="214">侧边栏面板</text>
+            <text x="388" y="214">后台 Service Worker</text>
+            <text x="388" y="375">本地扩展存储</text>
+            <text x="80" y="375">CSV 报表下载</text>
+            <text x="720" y="214">中国海关公示平台</text>
+            <text x="720" y="370">信用中国</text>
+          </g>
+          <g fill="#475569" font-size="13">
+            <text x="80" y="236">已保存的企业名单</text>
+            <text x="80" y="253">AEO 等级与风险结果</text>
+            <text x="388" y="236">调度单家或批量核查</text>
+            <text x="388" y="253">管理标签页与结果汇总</text>
+            <text x="388" y="399">企业名单、任务与结果</text>
+            <text x="80" y="399">七列结构化核查文件</text>
+            <text x="720" y="236">内容脚本</text>
+            <text x="720" y="253">AEO 等级与海关风险记录</text>
+            <text x="720" y="392">内容脚本</text>
+            <text x="720" y="409">两项公开风险计数</text>
+          </g>
+
+          <line x1="40" y1="488" x2="920" y2="488" stroke="#cbd5e1"/>
+          <g fill="#0f172a" font-size="16" font-weight="650">
+            <text x="40" y="522">核查过程中</text>
+            <text x="520" y="522">核查完成后</text>
+          </g>
+          <g fill="#475569" font-size="14">
+            <text x="40" y="549">若官网弹出验证码，请在官方页面完成验证并提交。</text>
+            <text x="520" y="549">在侧边栏复核企业类型（AEO 等级），</text>
+            <text x="520" y="569">并另行记录企业类型与核查日期（CSV 不含此两项）。</text>
+          </g>
+        </g>
+      </svg>
