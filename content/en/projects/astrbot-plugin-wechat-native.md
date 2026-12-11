@@ -1,280 +1,169 @@
 ---
-title: 'WeChat Native - AstrBot Personal WeChat Plugin'
+title: 'WeChat Native - Enterprise-Ready WeChat AI Adapter for AstrBot'
 image: /uploads/illustrations/cuate/astrbot-wechat-native-showcase.png
 date: 2026-10-30 00:00:00
-tags: ["GitHub", "AstrBot", "WeChat", "Python", "AI"]
-description: "WeChat Native is an open-source AstrBot plugin that connects personal WeChat via the agent-wechat-native /v1 API, supporting private chat, group @replies, whitelists, SSE reconnection and SQLite deduplication."
-summary: "Connect AstrBot directly to agent-wechat-native without an extra bridge service. Built with SSE cursor recovery, atomic SQLite deduplication and idempotent receipt tracking while keeping chat content out of local state."
+lastmod: 2026-12-11 00:00:00
+tags: ["GitHub", "AstrBot", "WeChat", "Python", "AI", "Enterprise AI", "MCP"]
+description: "WeChat Native is an open-source in-process AstrBot adapter connecting personal WeChat via agent-wechat-native /v1 API without an extra bridge—enabling enterprise knowledge Q&A, MCP ERP/CRM/ticketing workflows, multimodal chats, and governed operations."
+summary: "Connect personal WeChat directly to AstrBot's LLMs, multimodal pipelines, and MCP business tools with zero bridge overhead—built for customer support, group collaboration, private-domain operations, and governed enterprise pilots."
 seo:
-  title: "WeChat Native Plugin for AstrBot | BlazorStudio"
-  description: "Explore WeChat Native for AstrBot: connect personal WeChat via the agent-wechat-native /v1 API with step-by-step Docker Compose deployment, token setup, and troubleshooting."
+  title: "WeChat Native for AstrBot - Enterprise WeChat AI & MCP Integration | BlazorStudio"
+  description: "Explore how WeChat Native connects WeChat to AstrBot for enterprise customer support, ERP/CRM/ticketing via MCP, multimodal Q&A, group collaboration, token analytics, and strict permission governance."
 slug: "wechat-native-astrbot-personal-wechat-plugin"
 ---
 
 {{< brick_title >}}
 {{< button "View on GitHub" "https://github.com/neozhu/astrbot-plugin-wechat-native" >}}
+{{< button2 "Enterprise Case Study" "/showcases/enterprise-wechat-intelligent-bot-astrbot/" >}}
 {{< /brick_title >}}
 
-WeChat Native (`astrbot-plugin-wechat-native`) is an open-source plugin that connects **AstrBot** directly to personal WeChat through the **agent-wechat-native `/v1` API**. Installed directly inside AstrBot without requiring a separate intermediate bridge service, it brings LLM conversations, persona configurations, and AstrBot's plugin ecosystem to personal and group chats.
+**Bring enterprise knowledge bases, multimodal AI assistance, and controlled business workflows directly into the WeChat conversations where your customers and teams already work.**
 
-Personal messaging integrations often struggle with duplicate replies, replay storms, or lost state across network drops and container restarts. WeChat Native addresses this with persistent Server-Sent Events (SSE) cursor recovery, atomic SQLite deduplication, recall interception, and idempotent outbound receipt verification focused on dependable text conversations.
+**WeChat Native** ([`astrbot-plugin-wechat-native`](https://github.com/neozhu/astrbot-plugin-wechat-native)) is an open-source platform adapter running inside **AstrBot** (`>=4.29.3,<5`, Python `3.12+`). It connects directly to personal WeChat accounts through the `agent-wechat-native` `/v1` HTTP and SSE API (recommended `v4.1.0+`, with Moments cards and Favorite Notes supported up to `v4.5.0`) without requiring a separate intermediate bridge service. Organizations can immediately expose AstrBot's LLMs, vision and speech pipelines, knowledge bases, Agent orchestration, and authorized **MCP (Model Context Protocol)** business tools inside private and group WeChat chats.
 
-- **Compatibility**: AstrBot `4.29.3` (`>=4.29.3,<5`), `agent-wechat-native v1.2.0`
-- **Runtime Requirement**: Python `3.12+`
-- **Supported Scope**: Private text chat, group `@` replies, whitelists, isolated per-user group sessions, SSE reconnection, and persistent deduplication. Images, voice, files, and native quoted replies are not currently supported (disable **text-to-image** for this bot instance).
+![WeChat Native Ecosystem and Enterprise Use Cases](/uploads/illustrations/wechat-native-ecosystem-en.svg)
 
-## Key Features & Reliability Design
+---
 
-- **Direct `/v1` API integration:** Runs inside AstrBot and communicates directly with `agent-wechat-native` REST and `/events/stream` SSE endpoints without external bridge services.
-- **Private & group `@mention` replies:** Configurable private chat replies and group trigger modes (`mention` for genuine WeChat `@` mentions, `all` for all group text, or `disabled`). Manually typed plain-text `@name` or `@all` messages do not falsely trigger default replies, and multi-segment outputs only auto-mention the sender on the first segment.
-- **Whitelists & isolated sessions:** Restrict access by `allowed_users` (`senderId`) and `allowed_groups` (`@chatroom` thread IDs), and keep per-member conversation contexts separate inside shared groups with `unique_session`.
-- **Resilient SSE reconnection:** Resumes event streams via persisted decimal string cursors (`after` and `Last-Event-ID`) while validating `/v1/status.serverId` on each connection so rebuilt server instances never silently reuse stale cursors.
-- **Live message filtering & recall handling:** Accepts only `origin == "live"` text messages created within the last 5 minutes (with a 60-second clock skew tolerance), ignores historical imports or stale backlogs, cancels queued events on message recall, and re-verifies the source message before sending.
-- **Atomic deduplication & idempotent delivery:** Automatically maintains an isolated SQLite state database under `/AstrBot/data/plugin_data/astrbot_plugin_wechat_native/`, committing message ID deduplication and SSE cursors in a single transaction. Each outbound message records a unique `Idempotency-Key` before issuing a single `POST` and polls receipts on timeout or `5xx` without blind retries. **Neither the SQLite state database nor plugin logs store chat message bodies or API tokens.**
+## Why Enterprises Choose WeChat Native
 
-## Architecture & Message Flow Diagrams
+Across manufacturing delivery, after-sales engineering, field operations, and internal employee support, teams coordinate daily inside WeChat. Legacy bot setups often fail enterprise pilots due to fragile bridge middleware, text-only limitations, accidental group triggers, duplicate reply storms, and opaque operational costs. WeChat Native addresses those gaps across four core pillars:
 
-### 1. System Architecture & Working Principle
-
-Running directly inside the AstrBot process, the plugin communicates with `agent-wechat-native` over localhost (`127.0.0.1:6174` in single-host mode) using a shared, read-only mounted `/run/secrets/wechat-api-token`—eliminating any external intermediate bridge service:
-
-![WeChat Native Plugin Architecture & Working Principle](/uploads/illustrations/wechat-native-architecture-en.svg)
-
-1. **Connection & Server Identity Verification**: On every connection, the plugin checks `/v1/status.serverId`. If the Native data directory is rebuilt or replaced at the same URL, the plugin halts and preserves existing state rather than silently reusing a stale cursor.
-2. **SSE Cursor Recovery**: The plugin subscribes to `/v1/events/stream` and resumes seamlessly across network drops using persisted decimal string cursors via `after` and `Last-Event-ID`.
-3. **Isolated Zero-Text SQLite State**: Under `/AstrBot/data/plugin_data/astrbot_plugin_wechat_native/`, the plugin maintains an isolated `state.sqlite3` per server URL, account, and bot instance. It stores only identifiers, cursors, idempotency keys, and receipt states—**never chat message text or API tokens**.
-
-### 2. End-to-End Message Flow & Idempotent State Machine
-
-From receiving an inbound WeChat event to delivering an AI reply, the plugin enforces a two-phase pipeline—**Inbound Atomic Deduplication** followed by **Outbound Idempotent Receipt Verification**:
-
-![WeChat Native End-to-End Message Flow & Idempotent State Machine](/uploads/illustrations/wechat-native-message-flow-en.svg)
-
-- **Phase 1 (Inbound Reception & Atomic Deduplication)**:
-  - When `message.committed` arrives over SSE, the plugin calls `GET /v1/messages/{messageId}` to verify account, thread, and message identifiers.
-  - Only live text messages (`origin == "live"`) within a **5-minute freshness window** (±60s clock skew tolerance) are accepted. Historical imports, stale backlogs, non-whitelisted senders/groups, or unmentioned group messages are marked `ignored` while still advancing the cursor.
-  - Verified messages commit their deduplication record (`status = "queued"`) and advance the SSE cursor in a **single atomic SQLite transaction** before entering the AstrBot LLM pipeline. If a recall event arrives while queued, the pending AstrBot event is immediately cancelled and marked `recalled`.
-- **Phase 2 (Outbound Idempotent Delivery & Receipt Polling)**:
-  - Before sending, the plugin re-fetches the source message to ensure it was not recalled; for multi-segment group replies, only the first segment automatically `@mentions` the original sender.
-  - Before making the network call for each segment, the plugin persists a unique `Idempotency-Key` in the SQLite `sends` table and submits **exactly one** `POST /v1/accounts/{accountId}/sends`.
-  - On network timeouts, `408`/`429`, or `5xx` responses, the plugin **never re-POSTs**; instead, it polls `GET /sends/{sendId}` or `by-idempotency-key` until `accepted` is confirmed (`status = "replied"`).
-  - If any segment fails or remains uncertain, the state transitions to `partial`, `failed`, or `needs_review` and **immediately halts subsequent segments** in the same response, preventing duplicate spam in real conversations.
-
-## Installation & Configuration
-
-1. Start the Native service and log in to WeChat (follow the Docker deployment guide below for a fresh setup).
-2. In AstrBot **Plugin Management → Install from URL**, enter:
-   `https://github.com/neozhu/astrbot-plugin-wechat-native`
-3. Navigate to **Bots → Add Bot**, select **WeChat Native**, fill in the configuration fields below, and enable the bot.
-4. Select an AstrBot profile for the bot, configure your LLM model and persona, and test private chat and group `@` replies.
-
-![WeChat Native Bot Configuration Example](/uploads/photos/wechat-native-config.png)
-
-### Connection Fields (AstrBot Bot Form)
-
-These fields are configured in the AstrBot bot form (not in Native's `server.toml`):
-
-| Field | Description | Docker Example |
-| --- | --- | --- |
-| `server_url` | Reachable Native URL from AstrBot (with or without `/v1`) | `http://127.0.0.1:6174` |
-| `account_id` | Native account `id` from `wx accounts list` (not the WeChat ID) | Replace with actual ID |
-| `token_file` | **In-container path** to the mounted token file, prioritized over `token` | `/run/secrets/wechat-api-token` |
-| `token` | Plain API token stored in AstrBot config when not using a file | Leave empty when using `token_file` |
-
-> The Native token requires **read + send** permissions for the target account. Restart the bot after replacing a token file.
-
-### Reply Rules
-
-| Field | Default | Description |
-| --- | --- | --- |
-| `enable_private_reply` | `true` | Whether to reply to private messages |
-| `allowed_users` | `[]` | Private chat `senderId` whitelist; empty list allows everyone and does not restrict group members |
-| `group_reply_mode` | `mention` | `mention`: genuine `@bot` mentions; `all`: all group text; `disabled`: no group replies |
-| `allowed_groups` | `[]` | Group `threadId` whitelist (typically ending with `@chatroom`); empty list allows all groups |
-| `unique_session` | `true` | Separate conversation sessions per group member; share one session per group when disabled |
-
-User IDs and group IDs can be queried via Native CLI commands `wx contacts find <name>` and `wx chats list`.
-
-## Docker Environment Deployment: Single Linux Host
-
-Requires Docker Compose and OpenSSL. If you already have an existing deployment, update your **original Compose project** to preserve project names and data volumes.
-
-Both services use **host networking**, allowing AstrBot to reach Native via `http://127.0.0.1:6174` without exposing `ports`, while Native continues listening solely on the local loopback interface.
-
-### 1. Prepare Native Configuration and Token
-
-Create a working directory and the host configuration directory:
-
-```bash
-mkdir -p wechat-bot
-cd wechat-bot
-sudo mkdir -p /opt/agent-wechat-native
-sudoedit /opt/agent-wechat-native/server.toml
-```
-
-Write the following configuration to `/opt/agent-wechat-native/server.toml`:
-
-```toml
-schemaVersion = 1
-listen = "127.0.0.1:6174"
-dataDir = "/var/lib/agent-wechat"
-tokenFile = "/run/secrets/wechat-api-token"
-```
-
-Generate the API token and configure ownership and file permissions (**an existing token file will be preserved and not overwritten**; the Native container runs as UID/GID `10001`, and the token file is kept at `600` for read-only mounting):
-
-```bash
-sudo sh -c '
-  umask 077
-  test -f /opt/agent-wechat-native/api-token ||
-    openssl rand -hex 32 > /opt/agent-wechat-native/api-token
-'
-sudo chown 10001:10001 /opt/agent-wechat-native/api-token
-sudo chmod 600 /opt/agent-wechat-native/api-token
-sudo chmod 644 /opt/agent-wechat-native/server.toml
-```
-
-### 2. Create compose.yaml
-
-Create `compose.yaml` in the `wechat-bot` directory:
-
-```yaml
-services:
-  astrbot:
-    image: soulter/astrbot:latest
-    container_name: astrbot
-    restart: unless-stopped
-    network_mode: host
-
-    environment:
-      TZ: Asia/Shanghai
-
-    volumes:
-      - astrbot_data:/AstrBot/data
-      - /opt/agent-wechat-native/api-token:/run/secrets/wechat-api-token:ro
-
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-
-  agent-wechat:
-    image: ghcr.io/thisnick/agent-wechat-native:v1.2.0
-    container_name: agent-wechat
-    restart: unless-stopped
-    network_mode: host
-    user: "10001:10001"
-    read_only: true
-
-    cap_drop:
-      - ALL
-
-    security_opt:
-      - no-new-privileges:true
-
-    environment:
-      TZ: Asia/Shanghai
-      TMPDIR: /var/cache/agent-wechat
-
-    tmpfs:
-      - /tmp:rw,noexec,nosuid,size=64m,mode=1777
-
-    volumes:
-      - agent_wechat_native_data:/var/lib/agent-wechat
-      - agent_wechat_native_scratch:/var/cache/agent-wechat
-      - /opt/agent-wechat-native/server.toml:/etc/agent-wechat/server/config.toml:ro
-      - /opt/agent-wechat-native/api-token:/run/secrets/wechat-api-token:ro
-
-    stop_grace_period: 30s
-
-volumes:
-  astrbot_data:
-  agent_wechat_native_data:
-  agent_wechat_native_scratch:
-```
-
-- `astrbot_data` persists AstrBot settings, sessions, and plugin delivery receipts; `agent_wechat_native_data` stores Native accounts and login state. Keep these volumes across upgrades—**never run `docker compose down -v`**, which would delete login data.
-- `agent_wechat_native_scratch` holds temporary runtime snapshots and requires sufficient disk space.
-- If you run AstrBot as a non-root user, ensure that user has read access to the mounted token file.
-
-### 3. Start Services and Log In to WeChat
-
-Validate the Compose file and start the containers in the background:
-
-```bash
-docker compose config --quiet
-docker compose up -d
-docker compose logs --tail=50 agent-wechat astrbot
-```
-
-On first run, register the local server inside the Native container and list accounts:
-
-```bash
-docker compose exec agent-wechat wx config server add local --url http://127.0.0.1:6174 --token-file /run/secrets/wechat-api-token
-docker compose exec agent-wechat wx --server-name local accounts list
-```
-
-If no account exists yet, create one and follow the prompts to scan the QR code or confirm on your phone (if an account already exists, reuse it rather than creating a duplicate):
-
-```bash
-docker compose exec agent-wechat wx --server-name local accounts create --alias me
-docker compose exec agent-wechat wx --server-name local --account me auth login
-docker compose exec agent-wechat wx --server-name local accounts list
-```
-
-Record the returned account `id`. Keep the official desktop WeChat client closed while using Native.
-
-### 4. Configure the AstrBot Bot Instance
-
-Open `http://<host-ip>:6185`, sign in with the initial credentials printed in the startup logs, and change the password. After installing the plugin, fill in the **WeChat Native** bot form:
-
-- `server_url`: `http://127.0.0.1:6174`
-- `account_id`: The actual account ID returned in Step 3
-- `token_file`: `/run/secrets/wechat-api-token` (Note: `/opt/agent-wechat-native/api-token` is the host path; **the bot must use the mounted in-container path**)
-- `token`: Leave empty
-
-Configure your LLM model and enable the bot. Expose the admin dashboard port `6185` only to your management network while keeping Native port `6174` bound to localhost.
-
-### 5. Verify Connection & Run Diagnostics
-
-Navigate to **Plugin Management → WeChat Native → Visual View → Connection Test**:
-- **Connected**: Indicates Native API authentication succeeded.
-- **Online / Offline**: Separately reports the WeChat account connection status.
-
-To troubleshoot network connectivity from inside the AstrBot container without printing the token to stdout, run a read-only check:
-
-```bash
-docker compose exec -T astrbot python - <<'PY'
-import json
-from pathlib import Path
-from urllib.request import Request, urlopen
-
-token = Path("/run/secrets/wechat-api-token").read_text().strip()
-req = Request("http://127.0.0.1:6174/v1/status",
-              headers={"Authorization": "Bearer " + token})
-with urlopen(req, timeout=5) as response:
-    print("Native service state:", json.load(response).get("state"))
-PY
-```
-
-### Other Network Environments
-
-- **Windows / macOS Docker Desktop**: Host networking must be enabled in Docker Desktop settings, and file ownership/permissions should be adjusted for your host OS.
-- **Native on a separate host**: Set `server_url` to a reachable HTTPS endpoint or encrypted tunnel; provision and mount the token file on the AstrBot host, and disable SSE buffering while allowing long-lived connections on any reverse proxy.
-- **AstrBot on a bridge network**: Inside a bridge container, `127.0.0.1` refers to the AstrBot container itself. Simply joining the same Docker network or adding port mappings will not expose Native's loopback listener—provide a protected reachable endpoint instead.
-
-## Troubleshooting Common Issues
-
-| Symptom | Check / Resolution |
+| Enterprise Requirement | How WeChat Native Delivers Business Value |
 | --- | --- |
-| `WeChat Native` bot type missing | Confirm the plugin is enabled and AstrBot version matches `>=4.29.3,<5`, then refresh or restart |
-| `401` / `403` errors | Verify the Native token, account scope, and `read/send` permissions |
-| Token file unreadable | Check the in-container path, mounted file existence, and container user read permissions |
-| Connection refused / timeout | Check URL, network mode, and whether Native is running from inside the AstrBot container |
-| API connected, WeChat offline | Complete QR login in Native or wait for the account session to reconnect |
-| Online but not replying | Check LLM config, whitelists, and group trigger mode; messages older than 5 minutes are ignored (ensure host clocks are synced) |
-| `needs_review` / `partial` state | Preserve receipts and inspect the actual chat first; do not auto-resend or delete the SQLite state database |
-| `HTTP 410` / cursor expired | Stop the bot, back up the state directory, and check Native event retention settings |
+| **Zero-Friction Business Entry Point** | Customers, suppliers, field engineers, and internal staff interact with company AI right inside existing WeChat 1-on-1 chats, customer groups, and WeCom-interoperable groups—no extra app required. |
+| **In-Process Architecture, Lower Ops Overhead** | Runs directly inside AstrBot and communicates over localhost or an encrypted tunnel with `agent-wechat-native`, eliminating external bridge services and reducing failure points. |
+| **Native Multimodal & Rich Interaction** | Supports text, error-screenshot & image understanding (with vision models), PDF document extraction, native WeChat voice in/out (with STT/TTS), native video delivery (configurable up to `25 MB` default), quoted forwarded chat threads (including embedded images/PDFs), Official Account article body reading, quoted replies, contact cards, and pats. |
+| **Production Reliability & Zero-Text State** | Built-in SSE cursor resumption, `serverId` collision protection, real-time recall interception, loop-breaker protection, and idempotent receipt polling. **Neither the plugin SQLite database nor plugin logs store chat message bodies or API tokens.** |
 
-WeChat Native is released under the MIT License. Visit the GitHub repository for the full source code and operational guides.
+---
+
+## Six Enterprise Scenarios & Real-World Value
+
+> Scheduling reminders, news feeds, business lookups, and multimodal parsing rely on configured AstrBot models, STT/TTS providers, MCP tools, or plugins; specific social and management features depend on the deployed `agent-wechat-native` version.
+
+### 1. Intelligent Customer Support & Multimodal Troubleshooting
+
+By connecting product manuals, installation guides, and warranty policies to AstrBot knowledge bases, teams can bring reliable first-line support directly into customer groups:
+
+- **Polite Presence in Active Groups:** Under the default `mention` mode, the bot responds only when genuinely `@mentioned` via WeChat's native selector (or patted). Plain typed `@name` text or `@all` announcements never cause false replies, and `group_reply_style` lets you choose between `@sender`, native `quote`, or `plain` delivery.
+- **Screenshot, PDF & Forwarded Thread Diagnostics:** Field technicians or customers can send equipment error screenshots, describe issues via voice, or quote a PDF manual or forwarded chat bundle and `@mention` the bot. The adapter fetches verified media or nested attachments on demand and passes them to vision-capable models.
+
+### 2. Connecting ERP, CRM & Ticketing Systems via MCP
+
+With authorized **MCP tools** and Agent workflows in AstrBot, WeChat Native turns everyday chat threads into governed enterprise action surfaces:
+
+- **Live Operational Lookups:** Sales reps, delivery managers, or approved clients can query order shipment status, ERP inventory levels, CRM account follow-ups, or open ticket progress right from an authorized WeChat chat.
+- **Structured Intake with Human Approval:** When a customer requests a delivery address change, return, or service dispatch, the Agent gathers required details from the conversation context and prepares a draft request or ticket—keeping formal ERP mutations and approvals strictly inside existing enterprise workflows.
+- *Note: ERP, CRM, and ticketing integrations are built against your organization's own authorized interfaces and permission checks.*
+
+### 3. Project & Delivery Group Collaboration
+
+High-volume implementation and delivery groups often suffer from buried decisions, manual headcounts, and missed action items. The plugin includes purpose-built group productivity tools:
+
+- **On-Demand Group Summaries (`总结群聊` / `群聊摘要`):** When `enable_group_summary` is enabled, the plugin maintains a bounded in-memory buffer of real-time text from allowed groups (default `200` messages / `60` minutes, cleared on restart with zero disk persistence). Any member who genuinely `@mentions` the bot receives structured takeaways, decisions, and action items.
+- **Native WeChat Group Notes (Solitaire):** Launch native WeChat Group Notes for training sign-ups, shift rosters, or site delivery confirmations via natural language, then quote or reference the note to get an accurate count of entries and confirmed headcount (`agent-wechat-native v4.0.0-beta.1+`).
+- **Activity Insights & Explicit Member Mentions:** Built-in `谁最能聊` daily participation rankings and trending topics; with `enable_history_tools` enabled, the Agent can search current chat history, inspect group metadata/members, and call `wechat_mention_member` to notify specific colleagues using verified `username` metadata.
+
+### 4. Private-Domain Customer & Community Operations
+
+For customer success and community operations teams, the plugin pairs Native's protocol capabilities with strict administrator gating:
+
+- **Friend & WeCom Contact Card Workflows:** With `enable_friend_requests` (`Native v2.7.1+`), administrators can search contacts by WeChat ID, review incoming friend requests, subscribe to real-time alerts on Telegram/QQ/etc., and—starting in `Native v4.2.0`—read or add **WeCom contact cards** with full relationship, remark, and source details.
+- **Contact Labels & Pinyin Search:** On `Native v4.1.0+`, administrators can search local contacts and saved groups in private chat by full pinyin, initials, or label names, and create, rename, delete, or assign customer segmentation tags in natural language.
+- **Group Remarks, Announcements & Invite QR Codes:** Designated admins (`wechat_action_admins`) can update group remarks, save/remove groups from contacts, publish or clear text announcements (up to `2,000` characters), and run `/群邀请二维码` to retrieve a live group invite QR image.
+- **Moments Publishing & Scheduled Briefings:** On `Native v4.3.0+`, administrators can draft, publish, or delete Moments in private chat; `Native v4.4.0+` adds clickable native Moments cards for quoted web links and Official Account articles. By whitelisting AstrBot scheduled jobs in `moments_cron_job_ids`, teams can automate verified industry briefings or product updates.
+
+### 5. Executive & Employee AI Assistant + Lightweight Knowledge Capture
+
+- **Schedules, Briefings & Official Account Digests:** Combined with calendar and search plugins, employees can manage reminders or summarize quoted Official Account articles on demand (`enable_history_tools` + `Native v4.2.0+`).
+- **WeChat Favorite Notes (`Native v4.5.0+`):** With `enable_wechat_actions` enabled, administrators can save key takeaways along with one quoted image or PDF directly into the logged-in WeChat account's Favorites, and retrieve the saved text (`up to 12 KiB`) and original attachment (`10 MiB` image / `20 MiB` file) by reference ID in the same private chat.
+
+### 6. Field Engineer Voice Workflows with Self-Hosted STT/TTS
+
+For warehouse staff, on-site service engineers, and mobile sales teams who prefer speaking over typing, WeChat Native handles bidirectional native `SILK` voice messages:
+
+- **Inbound Voice Transcription:** Native decodes incoming WeChat voice messages into `16 kHz` mono `16-bit PCM WAV` and passes them through AstrBot's standard `Record` pipeline—pairing cleanly with self-hosted, CPU-friendly [`funasr-openai-stt`](https://github.com/neozhu/funasr-openai-stt) (FunASR SenseVoiceSmall for Chinese, English, and mixed speech).
+- **Native Voice Replies:** Paired with [`kokoro-speech-service`](https://github.com/neozhu/kokoro-speech-service) or any AstrBot TTS provider, replies are delivered as native `kind=voice` messages (supporting sources up to `300s`, automatically split into `<=60s` WeChat voice clips without falling back to generic file attachments).
+
+---
+
+## Enterprise Governance, Security & Operational Visibility
+
+Deploying WeChat AI in an organization demands cost transparency, strict credential boundaries, proactive monitoring, and clear data-retention rules.
+
+![WeChat Native Operations Dashboard showing connection health, token attribution, anonymized activity rankings, and 7-day message trends](/uploads/photos/wechat-native/wechat-native-panel.png)
+
+*(Screenshot of the built-in WeChat Native Operations Dashboard inside AstrBot displaying real-time connection health, token attribution, anonymized chat rankings, and 7-day trends.)*
+
+### 1. Operations Dashboard & Token Cost Attribution
+
+Inside AstrBot **Plugin Management → WeChat Native → Visual View → WeChat Native Panel**, operators gain live visibility without digging through container logs:
+
+- **Usage & Cost Attribution:** Toggle between **Today** and **This Month** to track total token consumption (input, output, and cache hit ratio), active chats/groups, inbound message volume, reply rate, and `needs_review`/`failed` counters—broken down **by plugin/agent and private vs. group traffic** for accurate cost allocation.
+- **Anonymized Rankings & 7-Day Trends:** Displays anonymized conversation rankings (`***@chatroom`, `wxid_***`) alongside daily token sparklines and 7-day inbound vs. replied trends.
+- **Dashboard QR Login:** When a WeChat session goes offline and needs re-authentication, authenticated dashboard administrators can scan the QR code directly in the panel without SSH access.
+
+### 2. 24/7 Health Monitoring & Cross-Platform Alerts
+
+While AstrBot runs, an independent background monitor probes every enabled robot every `60` seconds (opening an incident after `3` consecutive failures and resolving after `2` consecutive online checks). Administrators can bind `/bind_alert` in a private chat on Telegram, QQ OneBot, LINE, or `weixin_oc` to receive immediate disconnect and recovery notifications—preventing silent customer-service outages.
+
+### 3. Least-Privilege Dual-Token Separation
+
+- **Routine vs. Admin Credential Isolation:** Everyday chat relies solely on a scoped token with `read + send + media` permissions. Privileged operations—group settings, contact label writes, friend request approvals, Favorite Note creation, and panel QR login—require a separate `admin_token_file` (`/run/secrets/wechat-admin-token`) carrying the `admin` scope. Routine credentials are never escalated.
+- **Layered Access Controls:** Combine `allowed_users`, `allowed_groups`, `unique_session` (isolating context per member inside shared client groups), `wechat_action_admins` (exact `senderId` allowlist), dashboard admin identity checks, and `moments_cron_job_ids`.
+
+### 4. Loop Breaker & Zero-Text Privacy Guarantees
+
+- **Anti-Loop Circuit Breaker:** Per-account, per-chat Loop Breaker automatically mutes a conversation for `10` minutes if automated replies reach `8` within `60` seconds or if `3` consecutive repetitive turn exchanges occur—preventing bot-to-bot reply loops and runaway token spend.
+- **Zero Chat Text Persistence:** The plugin's `state.sqlite3` database stores only server IDs, cursors, deduplication keys, action intents, idempotency receipts, and usage counts—**never chat bodies, QR codes, or tokens**. Plugin logs use redacted fields and error codes (in production, set AstrBot's global `log_level` to `WARNING` or higher so the host core does not log tool arguments at `INFO`).
+
+---
+
+## System Architecture & Production Reliability
+
+![WeChat Native System Architecture](/uploads/illustrations/wechat-native-system-architecture-en.svg)
+
+WeChat Native cleanly separates protocol hosting (`agent-wechat-native`), resilient message adaptation (`astrbot-plugin-wechat-native`), AI orchestration (`AstrBot Host`), and independent observability (`Ops Panel + Plugin KV`):
+
+| Reliability Mechanism | Engineering Implementation & Enterprise Benefit |
+| --- | --- |
+| **SSE Cursor Recovery & `serverId` Check** | Resumes `/v1/events/stream` via persisted decimal string cursors (`after` / `Last-Event-ID`) and verifies `/v1/status.serverId` on every reconnect—halting safely if a Native data volume is rebuilt rather than replaying or cross-reading stale cursors. |
+| **5-Minute Live Window & Recall Tombstones** | Accepts only `origin == "live"` messages within a `5`-minute freshness window (±`60s` clock skew tolerance), ignoring historical backlogs on startup. `message.recalled` events persist recall tombstones, cancel pending work, and trigger pre-send source re-checks. |
+| **Atomic SQLite WAL Deduplication** | Commits message deduplication, recall checks, and SSE cursor advancement in a single SQLite transaction (`WAL` + `synchronous=FULL`), preventing duplicate LLM invocations across restarts. |
+| **Idempotent Sends & Fail-Safe Circuit Breaking** | Persists a unique `Idempotency-Key` before issuing **one** `POST /sends`; on timeouts, `408`/`429`, or `5xx` errors, it polls the original receipt instead of blindly re-POSTing. Any failed or uncertain segment (`needs_review` / `partial`) immediately halts subsequent segments in the same response chain so real customer groups never receive duplicate spam. |
+
+---
+
+## Deployment Baseline & Enterprise Pilot Path
+
+### Compatibility & Hardened Defaults
+
+- **Runtime Compatibility:** AstrBot `>=4.29.3,<5`, Python `3.12+`
+- **Recommended Native Daemon:** `agent-wechat-native v4.1.0+` (for pinyin search, contact labels, group search, and group admin controls); `v4.4.0+` for clickable Moments cards; `v4.5.0+` for Favorite Notes.
+- **Hardened Docker Baseline:** The repository's single-host Docker Compose blueprint isolates `agent-wechat-native` as unprivileged `UID/GID 10001` with `read_only: true`, `cap_drop: ALL`, `no-new-privileges: true`, loopback-only `127.0.0.1:6174` binding, and read-only mounted token secrets.
+
+### 4-Step Pilot Rollout
+
+1. **Deploy Native & Issue Scoped Tokens:** Follow the [Docker Deployment Guide](https://github.com/neozhu/astrbot-plugin-wechat-native/blob/main/docs/deployment.md) to launch `agent-wechat-native` and `astrbot`, sign in to your authorized WeChat account, and provision separate routine and admin tokens.
+2. **Install & Connect in AstrBot:** In AstrBot **Plugin Management → Install from URL**, add `https://github.com/neozhu/astrbot-plugin-wechat-native`, create a **WeChat Native** bot, and configure `server_url`, `account_id`, `token_file`, and `admin_token_file`.
+3. **Lock Down Scope & Connect Tools:** Restrict initial access with `allowed_groups` and `allowed_users`, keep `unique_session: true` for multi-stakeholder groups, and attach your knowledge base, vision model, STT/TTS services, or scoped MCP connectors.
+4. **Verify Health, Bind Alerts & Pilot:** Confirm `Connected` and `Online` status in the **WeChat Native Panel**, bind `/bind_alert` to your ops admin chat, validate `@mention` triggers, recall cancellation, and tool permissions in an internal group, and then expand to customer groups.
+
+> **Governance Reminder:** Connect only WeChat accounts you are authorized to operate, and enforce all ERP, CRM, and ticketing read/write permissions at the backend API layer rather than relying on LLM prompts alone.
+
+---
+
+## Documentation & Related Resources
+
+- **GitHub Repository:** [neozhu/astrbot-plugin-wechat-native](https://github.com/neozhu/astrbot-plugin-wechat-native)
+- **Single-Host Docker Deployment:** [docs/deployment.md](https://github.com/neozhu/astrbot-plugin-wechat-native/blob/main/docs/deployment.md)
+- **Bot Configuration & Voice Setup:** [docs/configuration.md](https://github.com/neozhu/astrbot-plugin-wechat-native/blob/main/docs/configuration.md)
+- **Feature Usage Guide:** [docs/features.md](https://github.com/neozhu/astrbot-plugin-wechat-native/blob/main/docs/features.md)
+- **Operations & Receipt Troubleshooting:** [docs/operations.md](https://github.com/neozhu/astrbot-plugin-wechat-native/blob/main/docs/operations.md)
+- **System Architecture Reference:** [docs/architecture.md](https://github.com/neozhu/astrbot-plugin-wechat-native/blob/main/docs/architecture.md)
+- **Enterprise Business Case Study:** [WeCom AI Agent for Customer Support and Business Operations](/showcases/enterprise-wechat-intelligent-bot-astrbot/)
+
+WeChat Native is open-source under the **MIT License**.
+
+{{< ctaform >}}

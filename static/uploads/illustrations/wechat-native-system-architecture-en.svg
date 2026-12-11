@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <filter id="boxShadow" x="-3%" y="-5%" width="106%" height="114%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#166534"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="arrDashed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#1d4ed8"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="660" rx="16" fill="url(#archBg)"/>
+
+  <!-- Header Accent & Title -->
+  <rect x="40" y="28" width="28" height="4" rx="2" fill="#166534"/>
+  <text x="40" y="60" fill="#0f172a" font-size="24" font-weight="700">WeChat Native System Architecture</text>
+  <text x="40" y="84" fill="#475569" font-size="13">Message Pipeline, Idempotent Delivery Receipts, Operational Monitoring &amp; Credential Isolation</text>
+
+  <!-- AstrBot Process Boundary -->
+  <rect x="466" y="108" width="700" height="456" rx="14" fill="#ffffff" fill-opacity="0.65" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,5"/>
+  <rect x="488" y="96" width="132" height="22" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="554" y="111" text-anchor="middle" fill="#334155" font-size="11.5" font-weight="700">AstrBot Process</text>
+
+  <!-- External Box 1: WeChat Client -->
+  <rect x="34" y="290" width="142" height="106" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" filter="url(#boxShadow)"/>
+  <text x="105" y="330" text-anchor="middle" fill="#0f172a" font-size="16" font-weight="700">WeChat Client</text>
+  <text x="105" y="354" text-anchor="middle" fill="#475569" font-size="12">Private &amp; Group</text>
+  <text x="105" y="372" text-anchor="middle" fill="#475569" font-size="12">Chats</text>
+
+  <!-- Arrow Client <-> Native -->
+  <line x1="180" y1="343" x2="212" y2="343" stroke="#166534" stroke-width="2" marker-start="url(#arrGreen)" marker-end="url(#arrGreen)"/>
+
+  <!-- External Box 2: agent-wechat-native Daemon -->
+  <rect x="216" y="274" width="194" height="138" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" filter="url(#boxShadow)"/>
+  <text x="313" y="302" text-anchor="middle" fill="#475569" font-size="11.5" font-weight="600">Standalone Daemon</text>
+  <text x="313" y="328" text-anchor="middle" fill="#0f172a" font-size="15.5" font-weight="700">agent-wechat-native</text>
+  <text x="313" y="352" text-anchor="middle" fill="#475569" font-size="11.5">WeChat Protocol · Login State</text>
+  <text x="313" y="372" text-anchor="middle" fill="#475569" font-size="11.5">Media Handling · Send Jobs</text>
+  <text x="313" y="392" text-anchor="middle" fill="#475569" font-size="11.5">Idempotent Receipts</text>
+
+  <!-- Native <-> Adapter Arrows -->
+  <line x1="414" y1="326" x2="508" y2="326" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <text x="461" y="317" text-anchor="middle" fill="#1d4ed8" font-size="11.5" font-weight="700">SSE Events</text>
+
+  <line x1="508" y1="364" x2="414" y2="364" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <text x="461" y="384" text-anchor="middle" fill="#1d4ed8" font-size="11.5" font-weight="700">HTTP /v1</text>
+
+  <!-- Top Row inside AstrBot: Ops Panel & Monitor -> Plugin KV -->
+  <rect x="512" y="130" width="276" height="104" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" filter="url(#boxShadow)"/>
+  <text x="650" y="158" text-anchor="middle" fill="#0f172a" font-size="16" font-weight="700">Ops Panel &amp; Monitor</text>
+  <text x="650" y="182" text-anchor="middle" fill="#475569" font-size="11.5">Read-Only Analytics · Admin QR Login</text>
+  <text x="650" y="202" text-anchor="middle" fill="#475569" font-size="11.5">60s Probe &amp; Cross-Platform Alerts</text>
+  <text x="650" y="220" text-anchor="middle" fill="#64748b" font-size="11">Independent Admin Token Scope</text>
+
+  <!-- Dashed probe line from Ops Panel to Native Daemon -->
+  <path d="M510 182 L313 182 L313 270" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrDashed)"/>
+  <text x="412" y="173" text-anchor="middle" fill="#1d4ed8" font-size="11.5" font-weight="600">Probe &amp; QR Auth</text>
+
+  <!-- Arrow Ops Panel <-> Plugin KV -->
+  <line x1="792" y1="182" x2="872" y2="182" stroke="#166534" stroke-width="2" marker-end="url(#arrGreen)"/>
+  <text x="832" y="172" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="600">State R/W</text>
+
+  <rect x="876" y="130" width="268" height="104" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" filter="url(#boxShadow)"/>
+  <text x="1010" y="160" text-anchor="middle" fill="#0f172a" font-size="16" font-weight="700">Plugin KV</text>
+  <text x="1010" y="186" text-anchor="middle" fill="#475569" font-size="11.5">Login Task IDs · Alert Bindings</text>
+  <text x="1010" y="206" text-anchor="middle" fill="#475569" font-size="11.5">Incident State (No QR/Token Stored)</text>
+
+  <!-- Middle Row inside AstrBot: Message Adapter <-> AstrBot Host Pipeline -->
+  <rect x="512" y="274" width="276" height="138" rx="12" fill="#f0fdf4" stroke="#166534" stroke-width="2" filter="url(#boxShadow)"/>
+  <text x="650" y="300" text-anchor="middle" fill="#166534" font-size="11.5" font-weight="700">WeChat Native Plugin</text>
+  <text x="650" y="328" text-anchor="middle" fill="#0f172a" font-size="17" font-weight="700">Message Adapter</text>
+  <text x="650" y="352" text-anchor="middle" fill="#334155" font-size="11.5">Admission · Media · Recall Tombstones</text>
+  <text x="650" y="372" text-anchor="middle" fill="#334155" font-size="11.5">Loop Breaker · Serial Send &amp; Receipts</text>
+  <text x="650" y="392" text-anchor="middle" fill="#166534" font-size="11" font-weight="600">Zero Chat Text Stored in SQLite/Logs</text>
+
+  <!-- Adapter <-> AstrBot Host Arrows -->
+  <line x1="792" y1="322" x2="872" y2="322" stroke="#166534" stroke-width="2" marker-end="url(#arrGreen)"/>
+  <text x="832" y="312" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="600">Events</text>
+
+  <line x1="872" y1="364" x2="792" y2="364" stroke="#166534" stroke-width="2" marker-end="url(#arrGreen)"/>
+  <text x="832" y="382" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="600">Chains</text>
+
+  <rect x="876" y="274" width="268" height="138" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" filter="url(#boxShadow)"/>
+  <text x="1010" y="300" text-anchor="middle" fill="#475569" font-size="11.5" font-weight="600">AstrBot Host</text>
+  <text x="1010" y="328" text-anchor="middle" fill="#0f172a" font-size="16.5" font-weight="700">Message Pipeline</text>
+  <text x="1010" y="352" text-anchor="middle" fill="#475569" font-size="11.5">Session Routing · Commands · Plugins</text>
+  <text x="1010" y="372" text-anchor="middle" fill="#475569" font-size="11.5">Agents · MCP Tools · LLMs · STT / TTS</text>
+
+  <!-- Bottom Row inside AstrBot: SQLite State Log & Plugin Tools -->
+  <line x1="650" y1="414" x2="650" y2="444" stroke="#166534" stroke-width="2" marker-end="url(#arrGreen)"/>
+  <text x="706" y="434" fill="#0f172a" font-size="11" font-weight="600">Atomic WAL Tx</text>
+
+  <rect x="512" y="448" width="276" height="96" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" filter="url(#boxShadow)"/>
+  <text x="650" y="476" text-anchor="middle" fill="#0f172a" font-size="15.5" font-weight="700">SQLite State Log</text>
+  <text x="650" y="498" text-anchor="middle" fill="#475569" font-size="11.5">SSE Cursors · Recalls · Message Dedup</text>
+  <text x="650" y="518" text-anchor="middle" fill="#475569" font-size="11.5">Send Intents · Receipts · Usage Stats</text>
+
+  <!-- Pipeline -> Tools & Tools -> Adapter client reuse -->
+  <line x1="1010" y1="414" x2="1010" y2="444" stroke="#166534" stroke-width="2" marker-end="url(#arrGreen)"/>
+  <text x="1044" y="434" fill="#0f172a" font-size="11" font-weight="600">Invoke</text>
+
+  <path d="M874 496 L832 496 L832 396 L792 396" fill="none" stroke="#166534" stroke-width="1.6" marker-end="url(#arrGreen)"/>
+  <text x="832" y="514" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="600">Reuse Client</text>
+
+  <rect x="876" y="448" width="268" height="96" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" filter="url(#boxShadow)"/>
+  <text x="1010" y="476" text-anchor="middle" fill="#0f172a" font-size="15.5" font-weight="700">Plugin Tools &amp; Features</text>
+  <text x="1010" y="498" text-anchor="middle" fill="#475569" font-size="11.5">History · Contacts &amp; Labels · Group Admin</text>
+  <text x="1010" y="518" text-anchor="middle" fill="#475569" font-size="11.5">Moments · Favorites · Summary · Stickers</text>
+
+  <!-- Legend Bar -->
+  <line x1="40" y1="596" x2="1166" y2="596" stroke="#cbd5e1" stroke-width="1.2"/>
+
+  <line x1="40" y1="624" x2="78" y2="624" stroke="#166534" stroke-width="2" marker-end="url(#arrGreen)"/>
+  <text x="88" y="628" fill="#334155" font-size="12.5" font-weight="600">AstrBot Messages &amp; Replies</text>
+
+  <line x1="340" y1="624" x2="378" y2="624" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <text x="388" y="628" fill="#334155" font-size="12.5" font-weight="600">Native SSE Events &amp; HTTP /v1 Requests</text>
+
+  <line x1="710" y1="624" x2="748" y2="624" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrDashed)"/>
+  <text x="758" y="628" fill="#334155" font-size="12.5" font-weight="600">Independent Probe &amp; Authorized QR Login</text>
+</svg>

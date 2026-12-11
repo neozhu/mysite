@@ -1,280 +1,167 @@
 ---
-title: 'WeChat Native - AstrBot 个人微信接入插件'
+title: 'WeChat Native - 面向企业与团队的 AstrBot 微信 AI 接入插件'
 image: /uploads/illustrations/cuate/astrbot-wechat-native-showcase.png
 date: 2026-10-30 00:00:00
-tags: ["GitHub", "AstrBot", "微信机器人", "Python", "AI"]
-description: "WeChat Native 是面向 AstrBot 的开源插件，通过 agent-wechat-native /v1 API 直接接入个人微信，支持私聊、群聊 @回复、白名单、断线重连与 SQLite 持久化去重。"
-summary: "无需额外 Bridge 服务即可在 AstrBot 内直连 agent-wechat-native /v1 API。结合 SSE 游标恢复、SQLite 原子去重与幂等回执校验，提供可靠、不留存聊天正文的个人微信 AI 接入方案。"
+lastmod: 2026-12-11 00:00:00
+tags: ["GitHub", "AstrBot", "微信机器人", "Python", "AI", "企业应用", "MCP"]
+description: "WeChat Native 是面向 AstrBot 的开源个人微信企业级接入插件，直连 agent-wechat-native /v1 API，无需额外 Bridge，助力企业在微信私聊与群聊落地知识库客服、MCP 业务系统（ERP/CRM/工单）协同、多模态交互与可视化运营监控。"
+summary: "无需额外部署 Bridge 服务，在 AstrBot 进程内直连 agent-wechat-native，将大模型、多模态理解、MCP 企业业务系统与权限隔离的社群运营能力安全带入日常微信沟通。"
 seo:
-  title: "WeChat Native - AstrBot 个人微信接入插件 | BlazorStudio"
-  description: "了解 WeChat Native 如何通过 agent-wechat-native /v1 API 将 AstrBot 接入个人微信，包含完整 Docker Compose 环境部署、Token 配置、扫码登录与排障指南。"
+  title: "WeChat Native - 企业级 AstrBot 微信 AI 接入与 MCP 业务协同插件 | BlazorStudio"
+  description: "了解开源插件 WeChat Native 如何通过 agent-wechat-native 将 AstrBot AI 生态接入微信：覆盖智能客服、ERP/CRM/工单 MCP 协同、多模态与群聊助手、私域运营、Token 归因面板及安全治理。"
 slug: "wechat-native-astrbot-个人微信接入插件"
 ---
 
 {{< brick_title >}}
 {{< button "查看 GitHub 项目" "https://github.com/neozhu/astrbot-plugin-wechat-native" >}}
+{{< button2 "查看企业落地案例" "/cn/showcases/enterprise-wechat-智能机器人-astrbot/" >}}
 {{< /brick_title >}}
 
-WeChat Native（`astrbot-plugin-wechat-native`）是一个运行在 AstrBot 内部的开源个人微信接入插件，通过 **agent-wechat-native `/v1` API** 直接连接个人微信。插件直接安装在 AstrBot 中，不需要额外部署中间 Bridge 服务，即可将大语言模型对话能力、人格配置与插件生态接入日常私聊和群聊场景。
+**让企业 AI 知识库、业务系统与多模态助手直接走进日常沟通所在的微信会话。**
 
-针对个人微信机器人在长连接中断、容器重启或网络抖动时容易出现的重复回复、漏回或错乱问题，WeChat Native 在插件层内置了完整的事件游标恢复、SQLite 状态持久化、撤回拦截和发送幂等控制，专注于稳定可靠的纯文本对话交互。
+**WeChat Native**（[`astrbot-plugin-wechat-native`](https://github.com/neozhu/astrbot-plugin-wechat-native)）是面向 **AstrBot**（`>=4.29.3,<5`，Python `3.12+`）的开源微信平台适配器。插件直接运行在 AstrBot 进程内，通过 `agent-wechat-native` 的 `/v1` HTTP 与 SSE 接口直连个人微信账号（推荐 `v4.1.0` 及以上版本，朋友圈卡片与微信收藏笔记最高支持至 `v4.5.0`），无需额外部署中间 Bridge 服务，即可把 AstrBot 生态中的大模型、视觉与语音能力、知识库、Agent 编排以及企业 **MCP（Model Context Protocol）** 工具安全引入私聊和群聊场景。
 
-- **适配版本**：AstrBot `4.29.3`（`>=4.29.3,<5`）、`agent-wechat-native v1.2.0`
-- **运行环境**：Python `3.12+`
-- **当前支持范围**：支持文本私聊、群聊 `@` 回复、白名单、独立会话、断线重连和持久化去重；暂不支持图片、语音、文件及原生引用回复（请关闭该机器人的**文本转图片**功能）。
+![WeChat Native 生态架构与企业应用场景](/uploads/photos/wechat-native/wechat-native-ecosystem.png)
 
-## 核心功能与可靠性设计
+---
 
-- **直连 Native API：** 插件直接在 AstrBot 内对接 `agent-wechat-native` 的 `/v1` 接口与 `/events/stream` 事件流，消除了额外桥接服务的运维复杂度。
-- **私聊与群聊 @回复：** 支持私聊开关与多种群聊触发策略（`mention` 真正 @机器人、`all` 全部群文本、`disabled` 禁用群回复），手打纯文本 `@名字` 或 `@全体` 不会误触发默认回复；分段输出时仅首段自动 @原发送者。
-- **白名单与独立会话：** 支持按 `allowed_users`（发送者 ID）和 `allowed_groups`（以 `@chatroom` 结尾的群 ID）精确控制可交互范围，并提供 `unique_session` 选项让同群不同成员保有各自独立的上下文会话。
-- **断线重连与游标恢复：** 通过 SSE 订阅事件流，使用持久化的十进制字符串游标通过 `after` 与 `Last-Event-ID` 恢复连接，并在每次连接时校验 `/v1/status.serverId`，防止服务端重建后静默沿用旧游标。
-- **实时性过滤与撤回感知：** 仅处理 `origin == "live"` 且在最近 5 分钟内（允许 60 秒时钟误差）产生的实时文本消息，忽略历史同步或过期积压；收到撤回事件时立即停止待处理事件，并在发送前二次核查原消息状态。
-- **原子化去重与幂等发送：** 在 `/AstrBot/data/plugin_data/astrbot_plugin_wechat_native/` 下按实例自动维护 SQLite 状态库，将消息 ID 去重与事件游标在同一事务提交；每条输出先持久化唯一 `Idempotency-Key` 再单次 `POST`，超时或 `5xx` 时仅按原键查询回执而不盲目重发，且**状态库与插件日志均不存储聊天正文和 Token**。
+## 为什么企业选择 WeChat Native？（核心业务价值）
 
-## 工作原理与消息流图解
+在制造交付、售后服务、外勤巡检和企业内部协作中，客户、供应商与一线团队每天都在微信里沟通。传统接入方案往往面临“中间件链条长、多模态能力弱、群聊误触发、消息重发刷屏、运营状态黑盒”五大痛点。WeChat Native 围绕企业落地需求构建了四个核心支柱：
 
-### 1. 系统架构与工作原理
-
-插件直接运行在 AstrBot 进程内，在同机部署模式下通过宿主机回环网络（`127.0.0.1:6174`）和双容器只读挂载的 `/run/secrets/wechat-api-token` 与 `agent-wechat-native` 通信，无需额外部署中间 Bridge 服务：
-
-![WeChat Native 插件工作原理与系统架构图](/uploads/illustrations/wechat-native-architecture-cn.svg)
-
-1. **连接与服务端身份核验**：每次建立连接时，插件先请求 `/v1/status` 核对 `serverId`。若 Native 数据目录被重建或同地址替换了新服务，插件会主动停止并保留本地状态库，绝不静默沿用旧游标。
-2. **SSE 游标续传**：插件订阅 `/v1/events/stream`，并以持久化的十进制字符串游标通过 `after` 参数和 `Last-Event-ID` 请求头恢复中断期间的事件。
-3. **本地 SQLite 状态隔离**：在 `/AstrBot/data/plugin_data/astrbot_plugin_wechat_native/` 下按服务地址、账号及机器人实例 ID 自动维护独立的 `state.sqlite3`，且全程只保存标识、游标、幂等键与回执状态，**不落盘任何聊天正文或 Token**。
-
-### 2. 端到端消息流与幂等状态机
-
-从微信收到一条消息到完成 AI 回复，插件在内部严格划分为**入站原子去重**与**出站幂等确认**两个阶段：
-
-![WeChat Native 端到端消息处理流水线与状态机流转图](/uploads/illustrations/wechat-native-message-flow-cn.svg)
-
-- **阶段一（入站接收与原子去重）**：
-  - 收到 `message.committed` 事件后，调用 `GET /v1/messages/{messageId}` 核实账号、聊天与消息标识。
-  - 仅接受 `origin == "live"` 且消息时间在当前时间前 **5 分钟内**（允许 60 秒时钟误差）的纯文本；历史导入、超时积压、非白名单或未满足群 `@` 条件的消息记为 `ignored` 并同样推进游标。
-  - 通过校验后，在**同一个 SQLite 事务**中写入消息去重记录（`status = "queued"`）并推进 SSE 游标，随后交给 AstrBot 核心流水线进行 LLM 推理。若推理期间收到撤回事件，立即停止待处理事件并标记为 `recalled`。
-- **阶段二（出站幂等发送与回执轮询）**：
-  - 发送前重新读取原消息确认未被撤回；若群聊产生分段输出，仅首段自动 `@原发送者`。
-  - 每个输出片段在调用网络接口前，先在 SQLite `sends` 表持久化唯一 `Idempotency-Key`，随后仅发起**一次** `POST /v1/accounts/{accountId}/sends`。
-  - 若遇到网络超时、`408`/`429` 或 `5xx`，插件**绝不重复 POST**，而是按原 `send_id` 或 `by-idempotency-key` 轮询回执，直至状态变为 `accepted` 才将消息记为 `replied`。
-  - 若多段回复中有任一片段失败或处于结果不确定状态，状态转为 `partial` / `failed` / `needs_review` 并**立即熔断后续分段发送**，防止向真实聊天重复刷屏。
-
-## 安装与参数配置
-
-1. 启动 Native 服务并完成微信登录（全新 Docker 环境部署见下一节）。
-2. 在 AstrBot **插件管理 → 从链接安装** 中输入：
-   `https://github.com/neozhu/astrbot-plugin-wechat-native`
-3. 在 **机器人 → 新增机器人** 中选择 **WeChat Native**，填写连接与回复规则并启用。
-4. 为机器人选择 AstrBot 配置文件，配置模型和人格，再测试私聊及群 `@` 回复。
-
-![WeChat Native 机器人参数配置示例](/uploads/photos/wechat-native-config.png)
-
-### 连接信息（AstrBot 机器人表单）
-
-以下字段填写在 AstrBot 的机器人表单中（并非 Native 的 `server.toml`）：
-
-| 字段 | 填写说明 | 本文 Docker 示例 |
-| --- | --- | --- |
-| `server_url` | AstrBot 能访问的 Native 地址，可带 `/v1` | `http://127.0.0.1:6174` |
-| `account_id` | Native 的账号 `id`，从 `wx accounts list` 获取（不是微信号） | 替换为实际 ID |
-| `token_file` | Token 文件的**容器内路径**，优先于 `token` | `/run/secrets/wechat-api-token` |
-| `token` | 不用文件时填写 Native API Token，会保存在 AstrBot 配置里 | 使用文件时留空 |
-
-> Native Token 需要目标账号的 **read + send** 权限。更换 Token 文件后需重启机器人。
-
-### 回复规则
-
-| 字段 | 默认值 | 说明 |
-| --- | --- | --- |
-| `enable_private_reply` | `true` | 是否回复私聊 |
-| `allowed_users` | `[]` | 私聊 `senderId` 白名单；空列表允许所有人，不限制群成员 |
-| `group_reply_mode` | `mention` | `mention`：真正 @机器人；`all`：全部群文本；`disabled`：不回复群聊 |
-| `allowed_groups` | `[]` | 群 `threadId` 白名单，通常以 `@chatroom` 结尾；空列表允许所有群 |
-| `unique_session` | `true` | 同群不同成员独立会话；关闭后同群共享会话 |
-
-用户 ID 和群 ID 可使用 Native 的 `wx contacts find 名字`、`wx chats list` 查询。
-
-## Docker 环境部署：同一台 Linux 主机
-
-部署需要安装 Docker Compose 和 OpenSSL。已有部署请在**原 Compose 项目**中修改，保留项目名和数据卷。
-
-两个服务均使用 **host 网络**，因此 AstrBot 可直接通过 `http://127.0.0.1:6174` 访问 Native，无需配置 `ports` 映射，Native 的默认监听地址也保持在本机回环地址。
-
-### 1. 准备 Native 配置和 Token
-
-全新部署时先创建工作目录及配置目录：
-
-```bash
-mkdir -p wechat-bot
-cd wechat-bot
-sudo mkdir -p /opt/agent-wechat-native
-sudoedit /opt/agent-wechat-native/server.toml
-```
-
-在 `/opt/agent-wechat-native/server.toml` 中写入：
-
-```toml
-schemaVersion = 1
-listen = "127.0.0.1:6174"
-dataDir = "/var/lib/agent-wechat"
-tokenFile = "/run/secrets/wechat-api-token"
-```
-
-生成 Token 并设置权限（**已有 Token 会自动保留，不会覆盖正在使用的凭据**；Native 容器用户为 UID/GID `10001`，Token 文件保持 `600` 并只读挂载）：
-
-```bash
-sudo sh -c '
-  umask 077
-  test -f /opt/agent-wechat-native/api-token ||
-    openssl rand -hex 32 > /opt/agent-wechat-native/api-token
-'
-sudo chown 10001:10001 /opt/agent-wechat-native/api-token
-sudo chmod 600 /opt/agent-wechat-native/api-token
-sudo chmod 644 /opt/agent-wechat-native/server.toml
-```
-
-### 2. 创建 compose.yaml
-
-在 `wechat-bot` 目录下创建 `compose.yaml`：
-
-```yaml
-services:
-  astrbot:
-    image: soulter/astrbot:latest
-    container_name: astrbot
-    restart: unless-stopped
-    network_mode: host
-
-    environment:
-      TZ: Asia/Shanghai
-
-    volumes:
-      - astrbot_data:/AstrBot/data
-      - /opt/agent-wechat-native/api-token:/run/secrets/wechat-api-token:ro
-
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-
-  agent-wechat:
-    image: ghcr.io/thisnick/agent-wechat-native:v1.2.0
-    container_name: agent-wechat
-    restart: unless-stopped
-    network_mode: host
-    user: "10001:10001"
-    read_only: true
-
-    cap_drop:
-      - ALL
-
-    security_opt:
-      - no-new-privileges:true
-
-    environment:
-      TZ: Asia/Shanghai
-      TMPDIR: /var/cache/agent-wechat
-
-    tmpfs:
-      - /tmp:rw,noexec,nosuid,size=64m,mode=1777
-
-    volumes:
-      - agent_wechat_native_data:/var/lib/agent-wechat
-      - agent_wechat_native_scratch:/var/cache/agent-wechat
-      - /opt/agent-wechat-native/server.toml:/etc/agent-wechat/server/config.toml:ro
-      - /opt/agent-wechat-native/api-token:/run/secrets/wechat-api-token:ro
-
-    stop_grace_period: 30s
-
-volumes:
-  astrbot_data:
-  agent_wechat_native_data:
-  agent_wechat_native_scratch:
-```
-
-- `astrbot_data` 保存 AstrBot 配置、会话及插件回执；`agent_wechat_native_data` 保存 Native 账号和登录状态，升级时请保留它们，**不要执行 `docker compose down -v` 删除登录数据**。
-- `agent_wechat_native_scratch` 是临时快照空间，需预留磁盘容量。
-- 若自行将 AstrBot 改为非 root 用户运行，需确保该用户可读挂载的 Token 文件。
-
-### 3. 启动服务并登录微信
-
-校验配置并后台启动容器：
-
-```bash
-docker compose config --quiet
-docker compose up -d
-docker compose logs --tail=50 agent-wechat astrbot
-```
-
-首次在 Native 容器内登记本机服务，并查询账号：
-
-```bash
-docker compose exec agent-wechat wx config server add local --url http://127.0.0.1:6174 --token-file /run/secrets/wechat-api-token
-docker compose exec agent-wechat wx --server-name local accounts list
-```
-
-没有账号时创建一个，再按提示扫码或在手机上确认（已有账号时直接使用原账号，不要重复创建）：
-
-```bash
-docker compose exec agent-wechat wx --server-name local accounts create --alias me
-docker compose exec agent-wechat wx --server-name local --account me auth login
-docker compose exec agent-wechat wx --server-name local accounts list
-```
-
-记下返回的账号 `id`。使用期间请保持官方桌面微信客户端关闭。
-
-### 4. 配置 AstrBot 机器人
-
-打开 `http://宿主机IP:6185`，按启动日志中的初始凭据登录并修改密码。安装本插件后，在 **WeChat Native** 机器人表单中填写：
-
-- `server_url`：`http://127.0.0.1:6174`
-- `account_id`：上一步返回的实际账号 ID
-- `token_file`：`/run/secrets/wechat-api-token`（注意：宿主机文件是 `/opt/agent-wechat-native/api-token`，**此处必须填挂载后的容器内路径**）
-- `token`：留空
-
-配置好模型后启用机器人。管理面板端口 `6185` 建议仅向管理网络开放，Native 端口 `6174` 保持本机访问。
-
-### 5. 检查连接与网络排查
-
-进入 **插件管理 → WeChat Native → 可视化视图 → 连接测试**：
-- **已连接**：表示 Native API 验证通过。
-- **在线 / 离线**：单独表示微信账号在线状态。
-
-排查网络连通性时，可从 AstrBot 容器内执行只读检查（不会在终端输出 Token 明文）：
-
-```bash
-docker compose exec -T astrbot python - <<'PY'
-import json
-from pathlib import Path
-from urllib.request import Request, urlopen
-
-token = Path("/run/secrets/wechat-api-token").read_text().strip()
-req = Request("http://127.0.0.1:6174/v1/status",
-              headers={"Authorization": "Bearer " + token})
-with urlopen(req, timeout=5) as response:
-    print("Native 服务状态:", json.load(response).get("state"))
-PY
-```
-
-### 其他网络环境说明
-
-- **Windows / macOS Docker Desktop**：host 网络需先在 Docker Desktop 设置中启用，文件权限也需按宿主环境调整。
-- **Native 在另一台主机**：`server_url` 填写 AstrBot 实际可达的 HTTPS 地址或加密隧道入口；Token 文件需在 AstrBot 所在主机另行准备并挂载，反向代理需关闭 SSE 缓冲并允许长连接。
-- **AstrBot 使用 bridge 网络**：容器内的 `127.0.0.1` 指向它自身；仅加入同一 Docker 网络或增加端口映射不能让 Native 的 loopback 监听自动对外可达，需配置受保护的可达入口。
-
-## 常见问题排查
-
-| 现象 | 检查方法 |
+| 企业核心诉求 | WeChat Native 的工程实现与业务价值 |
 | --- | --- |
-| 没有 WeChat Native 类型 | 确认插件已启用、AstrBot 版本符合要求，刷新页面或重启 |
-| `401` / `403` | 检查 Native Token、账号范围及 `read/send` 权限 |
-| Token 文件不可读 | 核对容器内路径、挂载文件是否存在、运行用户读取权限 |
-| 连接拒绝 / 超时 | 从 AstrBot 容器检查地址、网络模式和 Native 是否启动 |
-| API 已连接，微信离线 | 在 Native 完成扫码登录或等待账号恢复连接 |
-| 在线但不回复 | 检查模型、白名单和群触发模式；历史或超过 5 分钟的消息会被忽略，注意两机时钟同步 |
-| `needs_review` / `partial` | 保留回执，先核对真实聊天；不要自动重发或删除状态库 |
-| `HTTP 410` / 游标过期 | 停止机器人并备份状态，由管理员核对 Native 事件保留范围 |
+| **零门槛触达真实协作入口** | 客户与一线员工无需安装新 App 或切换门户，在微信私聊、客户群及企微互通群中即可按需唤醒企业 AI 助手。 |
+| **进程内直连，架构极简稳定** | 插件直接运行在 AstrBot 内，通过回环网络或加密隧道直连 `agent-wechat-native` `/v1` API，省去额外 Bridge 中间件的部署与故障点。 |
+| **原生多模态与富媒体交互** | 除纯文本外，原生支持图片/报错截图识别（需视觉模型）、PDF 文档读取、微信原生语音收发（需 STT/TTS）、原生视频发送（默认单源上限 `25 MB` 可调）、合并转发记录及内含图片/PDF 提取、公众号正文读取、原生引用回复、名片与拍一拍。 |
+| **生产级可靠性与零正文落盘** | 内置 SSE 游标续传、`serverId` 服务端身份防串读、撤回即时拦截、自动回复循环熔断与幂等回执校验；**插件 SQLite 状态库与插件日志均不存储任何聊天正文和 API Token**。 |
 
-本插件采用 MIT 许可证开源，完整源码与回执运维说明可在 GitHub 仓库查看。
+---
+
+## 六大企业级应用场景与落地价值
+
+> 下述日程提醒、资讯推送、业务系统查询与多模态理解能力依赖对应的 AstrBot 模型、STT/TTS、MCP 工具或插件配置；实际可用功能随所部署的 `agent-wechat-native` 版本而定。
+
+### 1. 智能客服与多模态售后技术支持
+
+将企业产品手册、安装规范与常见问题整理进 AstrBot 知识库后，即可把个人微信接入客户支持流程：
+
+- **群聊礼貌驻留，不打扰日常沟通：** 默认 `mention` 模式下，只有在群里**真正选择并 `@机器人`**（或直接拍一拍机器人）时才响应；手打纯文本 `@名字` 或 `@全体` 不会误触发回复，并可通过 `group_reply_style` 配置按 **@触发者 / 引用触发消息 / 直接发送** 输出。
+- **截图、PDF 与聊天记录多模态排障：** 现场工程师或客户在群里发送设备报错截图、语音描述，或引用一份 PDF 说明书、一条合并转发聊天记录并 `@机器人` 提问时，插件按需拉取媒体或转发上下文（含其中指定序号的截图或 PDF）交给支持视觉的模型分析，避免反复口述故障现象。
+
+### 2. 通过 MCP 打通 ERP、CRM 与工单系统
+
+借助 AstrBot 中已授权的 **MCP 工具**与 Agent 编排，WeChat Native 让微信聊天从“问答窗口”升级为“受控的业务协作入口”：
+
+- **业务数据即时查询：** 销售、交付或客户在授权群/私聊中询问订单发货状态、ERP 库存余量、CRM 客户跟进记录或工单进度时，Agent 可调用企业授权接口实时查询并返回结果。
+- **需求收集与人工审批闭环：** 当客户提出更改卸货地点、申请售后退换或报修时，Agent 可结合当前会话上下文收集必要字段并生成待审核工单草稿，把正式变更留在企业既有的审批与权限体系中。
+- *说明：ERP/CRM/工单查询与写入能力需结合企业现有系统自行设计和授权对接，插件本身提供稳定的微信通道与上下文隔离保障。*
+
+### 3. 项目与交付群高效协作
+
+针对项目交付群、实施群和内部协作群高频产生的“爬楼难、统计难、提醒漏看”问题，插件内置了一套原生群聊协作工具：
+
+- **群聊摘要（`总结群聊` / `群聊摘要`）：** 开启 `enable_group_summary` 后，插件在内存中对允许群聊的实时文本建立有界缓存（默认每群最多 `200` 条、窗口 `60` 分钟，重启即清空，绝不落盘聊天正文）。成员真正 `@机器人` 即可按需整理讨论要点、结论、待办与未决问题。
+- **微信原生群接龙：** 在项目排班、培训报名或物资统计时，可通过自然语言让机器人发起微信原生接龙，后续只需引用接龙或说出标题提问，插件会自动读取当前群最新副本并精准统计有效报名条数与确认人数（Native `v4.0.0-beta.1+`）。
+- **群聊热议与点名提醒：** 内置 `谁最能聊` 今日活跃榜与热门话题提炼；启用 `enable_history_tools` 后，模型可按需检索当前群历史、群资料、成员列表，并调用 `wechat_mention_member` 以真实 `username` 点名提醒相关负责人。
+
+### 4. 私域客户维护与社群精细化运营
+
+面对需要合规管理微信联系人与客户社群的运营团队，插件围绕 Native 最新版本提供了受管理员授权保护的自然语言运营工具：
+
+- **好友与企业微信名片协同：** 开启 `enable_friend_requests`（Native `v2.7.1+`）后，管理员可在私聊检索微信号、审阅并接受好友申请，也可将新好友申请提醒订阅至 Telegram、QQ 等平台；从 Native `v4.2.0` 起，还支持读取与添加**企业微信联系人名片**并查看完整好友关系、备注与来源信息。
+- **联系人标签与拼音检索：** 搭配 Native `v4.1.0+`，管理员可在私聊用**全拼、拼音首字母或标签名**秒找本地联系人与已保存群聊，并用自然语言创建、重命名、删除或批量设置客户标签（如“华东大客户”“待回访”）。
+- **群备注、公告与入群二维码：** 获授权管理员（`wechat_action_admins`）可在当前群直接通过对话修改群备注、保存群到通讯录、发布/清空纯文本群公告（最多 `2000` 字符），或发送 `/群邀请二维码` 实时生成当前群邀请码图片。
+- **朋友圈内容发布与定时简报：** 从 Native `v4.3.0` 起，管理员可在私聊用自然语言让机器人起草、发布或删除朋友圈；搭配 Native `v4.4.0+`，引用网页或公众号文章卡片即可发布**可点击的原生朋友圈卡片**。通过 `moments_cron_job_ids` 白名单授权 AstrBot 定时任务，还可自动汇总行业资讯并定时发布企业动态。
+
+### 5. 管理者与员工智能助理及轻量知识沉淀
+
+- **日程、资讯与长文速读：** 结合 AstrBot 日历与资讯插件，员工可在授权私聊中管理日程或定时接收关注领域的简报；收到公众号文章或链接卡片后，可直接引用提问（开启 `enable_history_tools` 并配置 Native `v4.2.0+` 即可按需抓取公众号正文提炼要点）。
+- **微信收藏笔记（Native `v4.5.0+`）：** 开启 `enable_wechat_actions` 后，管理员可在私聊把会议摘要、验收结论或公众号阅读笔记连同**一张引用图片或一个引用文件**存入机器人的微信「收藏」，后续在同一私聊按编号（如“取回收藏笔记 41”）即可一键取回正文（上限 `12 KiB`）与原附件（图片上限 `10 MiB`、文件上限 `20 MiB`）。
+
+### 6. 一线外勤语音交互与私有化部署链路
+
+对于不便打字的仓储巡检、设备维修与外勤销售人员，插件完整打通了微信原生 `SILK` 语音双向链路：
+
+- **语音输入与转写：** 接收微信语音后由 Native 解码为 `16 kHz` 单声道 `16 位 PCM WAV` 并交由 AstrBot 标准 `Record` 管线处理，推荐搭配作者开源的 CPU 友好型本地识别服务 [`funasr-openai-stt`](https://github.com/neozhu/funasr-openai-stt)（基于 FunASR SenseVoiceSmall，支持中英混合识别）。
+- **原生语音条回复：** 搭配 [`kokoro-speech-service`](https://github.com/neozhu/kokoro-speech-service) 或其他 TTS 服务后，插件直接通过 Native `kind=voice` 发送原生微信语音条（单源最长支持 `300` 秒、超 `60` 秒由 Native 自动等长分段，且绝不降级成普通文件）。
+
+---
+
+## 企业级治理、安全边界与可视化运营
+
+把个人微信接入企业 AI 工作流时，管理层和 IT 团队最关心的是**成本可控、权限清晰、断线可感知、数据不滥留**。WeChat Native 在插件层内置了完整的运营与治理能力：
+
+![WeChat Native 运维与用量统计面板](/uploads/photos/wechat-native/wechat-native-panel.png)
+
+### 1. 可视化运维面板与 Token 成本归因
+
+在 AstrBot **插件管理 → WeChat Native → 可视化视图 → WeChat Native 面板** 中，运维与管理人员可实时掌握全局运行状态：
+
+- **用量与成本透明：** 支持切换「今日 / 本月」口径，汇总 Token 消耗总量（含输入、输出与缓存比例）、活跃对话/群组数、入站消息热度、有效回复率与待核对/失败状态，并支持**按插件（如主对话 Agent、记忆插件）与私聊/群聊维度进行 Token 归因**。
+- **匿名化活跃洞察与 7 天趋势：** 默认隐藏会话昵称，展示群聊与私聊的活跃度排行及近 7 天收发趋势，便于评估各服务群的负载与价值。
+- **面板扫码登录：** 当微信账号离线且需要重新认证时，已登录 Dashboard 的管理员可直接在面板专属卡片扫码恢复，无需登录服务器操作终端命令行。
+
+### 2. 7×24 小时后台健康监测与跨平台告警
+
+插件在 AstrBot 运行期间每 `60` 秒独立探测一次各启用实例的连接与账号在线状态（连续 `3` 次异常触发事故，连续 `2` 次恢复正常自动发回恢复通知）。管理员只需在 Telegram、QQ OneBot、LINE 或 `weixin_oc` 等已接入平台的私聊中执行 `/绑定通知`，即可在第一时间收到微信断线与恢复提醒，确保客户服务不静默中断。
+
+### 3. 最小权限与双 Token 凭据隔离
+
+- **日常读写与高危管理物理分离：** 机器人日常收发仅使用具备 `read + send + media` 权限的普通 Token；群名称/公告/备注修改、联系人标签写操作、好友审批、创建收藏笔记与面板扫码登录统一要求单独签发并挂载具备 `admin` scope 的 `admin_token_file`（默认 `/run/secrets/wechat-admin-token`），普通 Token 绝不会被越权提升用于管理操作。
+- **多层业务访问门控：** 通过 `allowed_users`、`allowed_groups` 精确收敛可见范围；`unique_session` 支持同群不同成员会话隔离（防止客户 A 与客户 B 的上下文串扰）；敏感操作进一步叠加 `wechat_action_admins`（真实 `senderId` 白名单）、AstrBot 管理员身份校验与 `moments_cron_job_ids` 定时任务白名单。
+
+### 4. 自动回复循环熔断与数据隐私保护
+
+- **Loop Breaker 循环熔断：** 每个账号、每个聊天独立计数——`60` 秒内自动响应达到 `8` 次，或出现连续 `3` 轮高度相似的问答交替，该会话即自动静默冷却 `10` 分钟（重启后仍保留剩余冷却时间），防止两个机器人互刷消耗海量 Token 或在客户群持续刷屏。
+- **零正文落盘与日志脱敏：** 插件 SQLite（`state.sqlite3`）仅记录服务端标识、游标、去重 ID、发送/操作意图、幂等键与用量统计，**从不保存聊天正文、二维码或 API Token**；插件自身日志采用受控字段和错误码（生产环境建议同时将 AstrBot 宿主的全局 `log_level` 设为 `WARNING` 及以上，避免宿主 `INFO` 日志打印工具调用参数）。
+
+---
+
+## 系统架构与生产级可靠性设计
+
+![WeChat Native 系统架构图](/uploads/photos/wechat-native/wechat-native-system-architecture.png)
+
+WeChat Native 将微信协议托管（`agent-wechat-native` 守护进程）、消息适配与幂等状态机（插件适配器）、大模型与业务工具编排（AstrBot 主机）以及独立探活运维（面板与 Plugin KV）清晰解耦：
+
+| 可靠性机制 | 设计要点与企业价值 |
+| --- | --- |
+| **SSE 游标与服务端核验** | 使用持久化十进制游标（`after` / `Last-Event-ID`）断点续传；每次重连先核对 `/v1/status.serverId`，若 Native 数据目录被重建则立即停止并保留现场，防止跨实例串读或错乱消费。 |
+| **实时准入与撤回防线** | 仅处理 `origin == "live"` 且 `5` 分钟内（允许 `60` 秒时钟偏差）的实时消息，拒绝历史同步积压导致重启刷屏；收到 `message.recalled` 立即写入撤回墓碑并取消待处理任务，发送前再次核验原消息与引用目标状态。 |
+| **SQLite WAL 原子去重** | 消息去重、撤回检查与 SSE 游标更新在同一个 SQLite 事务中提交（启用 WAL 与 `synchronous=FULL`），杜绝重复触发模型推理。 |
+| **幂等发送与异常熔断** | 每条输出片段先持久化唯一 `Idempotency-Key` 再执行单次 `POST`；遇网络超时、`408`/`429` 或 `5xx` 时仅按原键或 `send_id` 轮询回执而不盲目重发。任一片段失败或处于 `needs_review` / `partial` 状态时立即停止同一消息链后续发送，把“绝不向客户群重复刷屏”置于最高优先级。 |
+
+---
+
+## 快速部署与企业试点建议
+
+### 兼容要求与安全基线
+
+- **运行环境：** AstrBot `>=4.29.3,<5`，Python `3.12+`
+- **Native 推荐版本：** 推荐 `agent-wechat-native v4.1.0+`（完整支持拼音搜索、联系人标签、群搜索与群设置）；如需朋友圈卡片需 `v4.4.0+`，如需微信收藏笔记需 `v4.5.0+`。
+- **容器安全基线：** 仓库提供的同机 Docker Compose 模板默认采用 `host` 网络本机回环通信（`127.0.0.1:6174`）、非特权用户（`UID/GID 10001`）、只读根文件系统（`read_only: true`）、`cap_drop: ALL` 与只读 Token 挂载（`/run/secrets/wechat-api-token` 与 `/run/secrets/wechat-admin-token`）。
+
+### 四步启动企业内部试点
+
+1. **启动 Native 服务并签发双凭据：** 按仓库 [Docker 部署指南](https://github.com/neozhu/astrbot-plugin-wechat-native/blob/main/docs/deployment.md) 启动 `agent-wechat-native` 与 `astrbot`，登录受权使用的微信账号，并分别为日常收发与管理操作签发最小作用域 Token。
+2. **在 AstrBot 安装并启用插件：** 在 AstrBot **插件管理 → 从链接安装** 输入 `https://github.com/neozhu/astrbot-plugin-wechat-native`，新增 **WeChat Native** 机器人并填入服务地址、账号 ID 及容器内凭据路径。
+3. **配置白名单、模型与按需工具：** 先通过 `allowed_groups` / `allowed_users` 将测试范围限定在内部试点群；开启 `unique_session` 隔离成员上下文，按需配置知识库、视觉模型、STT/TTS 或授权的 MCP 业务工具。
+4. **验证状态、绑定告警并逐步放量：** 在 **WeChat Native 面板** 确认 API 已连接且账号在线，在其他平台管理员私聊绑定 `/绑定通知`，先在内部团队测试群验收群 `@` 触发、撤回拦截与工具权限，再逐步推广至客户协作群。
+
+> **合规提醒：** 请仅接入企业或个人有权操作与授权使用的微信账号；所有读取或写入 ERP、CRM、工单系统的操作均应通过后端接口与身份权限校验严格受控，切勿仅依赖提示词约束权限边界。
+
+---
+
+## 仓库文档与相关资源
+
+- **GitHub 开源仓库：** [neozhu/astrbot-plugin-wechat-native](https://github.com/neozhu/astrbot-plugin-wechat-native)
+- **同机 Docker 部署指南：** [docs/deployment.md](https://github.com/neozhu/astrbot-plugin-wechat-native/blob/main/docs/deployment.md)
+- **机器人参数与语音配置：** [docs/configuration.md](https://github.com/neozhu/astrbot-plugin-wechat-native/blob/main/docs/configuration.md)
+- **全功能使用手册：** [docs/features.md](https://github.com/neozhu/astrbot-plugin-wechat-native/blob/main/docs/features.md)
+- **运维监控与回执排障：** [docs/operations.md](https://github.com/neozhu/astrbot-plugin-wechat-native/blob/main/docs/operations.md)
+- **系统架构详细说明：** [docs/architecture.md](https://github.com/neozhu/astrbot-plugin-wechat-native/blob/main/docs/architecture.md)
+- **企业应用场景案例：** [企业微信智能 Agent：客户群答疑与业务协作](/cn/showcases/enterprise-wechat-智能机器人-astrbot/)
+
+本项目基于 **MIT 许可证** 开源发布，欢迎企业团队与开发者参考部署、定制扩展或提交 Issue 与 PR。
+
+{{< ctaform >}}
