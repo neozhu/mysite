@@ -67,20 +67,20 @@ A modular Blazor Server framework built on Clean Architecture with pstack AI age
 
 {{< brick_image >}}
 
-<p class="section-kicker">Open-Source AI Plugin</p>
+<p class="section-kicker">Open-Source Enterprise AI Plugin</p>
 
 ## WeChat Native for AstrBot
 
-An open-source AstrBot plugin that connects directly to the agent-wechat-native /v1 API without an extra bridge service—bringing LLM conversations, knowledge bases, and Agent tools into private and group WeChat chats.
+An enterprise-ready, in-process WeChat adapter for AstrBot connecting directly to the agent-wechat-native /v1 API with zero bridge overhead—bringing company knowledge, multimodal AI, and governed MCP business tools into private and group WeChat chats.
 
-- Direct /v1 API integration with zero bridge overhead
-- Private chats, genuine group @mentions & whitelists
-- Resilient SSE cursor recovery & recall cancellation
-- Atomic SQLite dedup & idempotent delivery (zero chat text saved)
+- Connect ERP, CRM & ticketing workflows via authorized MCP tools
+- Native multimodal chats: vision, PDFs, voice STT/TTS, summaries & Group Notes
+- Built-in Ops Panel with token cost attribution & 24/7 cross-platform alerts
+- Dual-token isolation, loop breaker & zero-text SQLite state persistence
 
 <div class="section-actions">{{< button "Explore project details" "/projects/wechat-native-astrbot-personal-wechat-plugin" >}} {{< button "View on GitHub" "https://github.com/neozhu/astrbot-plugin-wechat-native" "secondary ghost" >}}</div>
 
-![WeChat Native plugin for AstrBot connecting personal WeChat](/uploads/illustrations/cuate/wechat-native-home.svg)
+![WeChat Native enterprise WeChat AI plugin for AstrBot](/uploads/illustrations/cuate/wechat-native-home.svg)
 
 {{< /brick_image >}}
 

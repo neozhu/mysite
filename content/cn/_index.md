@@ -67,20 +67,20 @@ seo:
 
 {{< brick_image >}}
 
-<p class="section-kicker">开源 AI 插件 · 微信接入</p>
+<p class="section-kicker">开源企业级 AI 插件 · 微信接入</p>
 
 ## WeChat Native - AstrBot 微信插件
 
-直接运行在 AstrBot 内的开源个人微信接入插件，直连 agent-wechat-native /v1 API，无需额外部署 Bridge 服务，即可将大模型对话、企业知识库与智能体工具带入微信私聊与群聊。
+面向企业与团队的开源 AstrBot 微信平台适配器，进程内直连 agent-wechat-native /v1 API（无需额外 Bridge），将企业知识库、多模态交互与受控 MCP 业务系统安全带入微信私聊与群聊。
 
-- 直连 /v1 API，无需额外 Bridge 中间件
-- 支持私聊、群聊 @回复、白名单与同群独立会话
-- SSE 断线游标恢复与消息撤回即时拦截
-- SQLite 原子去重与幂等回执，零聊天正文落盘
+- 通过 MCP 打通 ERP、CRM 与工单查询及业务协作
+- 原生多模态交互：图文/PDF、微信语音收发与群聊摘要/接龙
+- 可视化运营面板、Token 成本归因与 7×24 跨平台断线告警
+- 双 Token 权限隔离、循环熔断与聊天正文零落盘
 
 <div class="section-actions">{{< button "查看项目详情" "/cn/projects/wechat-native-astrbot-个人微信接入插件" >}} {{< button "前往 GitHub" "https://github.com/neozhu/astrbot-plugin-wechat-native" "secondary ghost" >}}</div>
 
-![WeChat Native AstrBot 个人微信接入插件](/uploads/illustrations/cuate/wechat-native-home-cn.svg)
+![WeChat Native 面向企业与团队的 AstrBot 微信 AI 接入插件](/uploads/illustrations/cuate/wechat-native-home-cn.svg)
 
 {{< /brick_image >}}
 
